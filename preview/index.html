@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LiquidGlass Launcher — Live Preview</title>
+<script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  .phone-frame {
+    position: relative;
+    width: 318px;
+    height: 656px;
+    border-radius: 44px;
+    overflow: hidden;
+    box-shadow: 0 32px 80px rgba(0,0,0,0.42), inset 0 0 0 2px rgba(255,255,255,0.45);
+    border: 6px solid rgba(20, 26, 38, 0.92);
+    perspective: 1100px;
+  }
+  .wp-layer {
+    position: absolute;
+    inset: -24px;
+    background-size: cover;
+    background-position: center;
+    transition: transform 0.14s ease-out, filter 0.35s ease;
+    will-change: transform;
+  }
+  .wp-vignette {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(0,0,0,0.16) 0%, transparent 32%, transparent 72%, rgba(0,0,0,0.28) 100%);
+    pointer-events: none;
+  }
+  .glass-dock {
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    border: 1.5px solid rgba(255,255,255,0.68);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.20), inset 0 1.5px 0 rgba(255,255,255,0.85), inset 0 -1px 0 rgba(255,255,255,0.28);
+    transition: all 0.25s ease;
+  }
+  .rainbow-pill {
+    position: relative;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.52), rgba(255,255,255,0.22));
+    box-shadow: 0 10px 26px rgba(96, 165, 250, 0.30), 0 4px 14px rgba(244, 114, 182, 0.22), inset 0 1px 0 rgba(255,255,255,0.92);
+    transition: transform 0.18s cubic-bezier(.22,1,.36,1);
+  }
+  .rainbow-pill::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 2.2px;
+    border-radius: 999px;
+    background: conic-gradient(from var(--ang, 0deg), #ff6b8a, #ffb86c, #f7ff7a, #5efce8, #60a5fa, #c084fc, #ff6b8a);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+  .crystal-pill {
+    backdrop-filter: blur(16px);
+    border-radius: 999px;
+    background: rgba(255,255,255,0.22);
+    border: 1.5px solid rgba(255,255,255,0.75);
+    box-shadow: 0 8px 22px rgba(0,0,0,0.16), inset 0 1px 0 rgba(255,255,255,0.9);
+  }
+  .icon-btn {
+    transition: transform 0.16s cubic-bezier(.22,1.6,.36,1);
+    cursor: pointer;
+  }
+  .icon-btn:active { transform: scale(0.86); }
+  .glass-icon-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.28s ease;
+  }
+  .style-crystal .glass-icon-wrap {
+    background: linear-gradient(145deg, rgba(255,255,255,0.52), rgba(255,255,255,0.12) 55%, rgba(186,230,253,0.34));
+    border: 1.6px solid rgba(255,255,255,0.88);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.18), inset 0 2px 3px rgba(255,255,255,0.92), inset 0 -2px 5px rgba(255,255,255,0.32);
+    backdrop-filter: blur(10px);
+  }
+  .style-cyan .glass-icon-wrap {
+    background: linear-gradient(145deg, rgba(210,244,255,0.68), rgba(14,165,233,0.24));
+    border: 1.6px solid rgba(186,242,255,0.92);
+    box-shadow: -5px 6px 0 -1px rgba(14,165,233,0.42), -5px 6px 0 0 rgba(255,255,255,0.55), 0 12px 24px rgba(14,165,233,0.36), inset 0 2px 3px rgba(255,255,255,0.92);
+    backdrop-filter: blur(10px);
+  }
+  .style-prismatic .glass-icon-wrap {
+    background: linear-gradient(145deg, rgba(255,255,255,0.48), rgba(255,255,255,0.14));
+    box-shadow: 0 10px 24px rgba(129,140,248,0.34), inset 0 1.5px 0 rgba(255,255,255,0.92);
+    backdrop-filter: blur(12px);
+  }
+  .style-prismatic .glass-icon-wrap::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 2px;
+    border-radius: inherit;
+    background: conic-gradient(#ff8ab8, #ffd18a, #d9ff9e, #7cebff, #9bb4ff, #e3a3ff, #ff8ab8);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+  .transparent-mode .glass-icon-wrap {
+    background: linear-gradient(145deg, rgba(255,255,255,0.38), rgba(255,255,255,0.08) 55%, rgba(255,255,255,0.22)) !important;
+    border: 1.5px solid rgba(255,255,255,0.85) !important;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 10px 24px rgba(0,0,0,0.18), inset 0 1.5px 0 rgba(255,255,255,0.95), inset 0 -1px 0 rgba(255,255,255,0.38) !important;
+  }
+  .sparkle {
+    position: absolute;
+    top: 4px; left: 5px;
+    width: 10px; height: 10px;
+    pointer-events: none;
+    filter: drop-shadow(0 0 3px rgba(255,255,255,0.95));
+  }
+  .clock-card {
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    transition: all 0.25s ease;
+  }
+  .overlay-sheet {
+    position: absolute;
+    inset: 0;
+    background: rgba(10, 16, 28, 0.42);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 30;
+  }
+</style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-full p-4 sm:p-6">
+  <div class="max-w-5xl mx-auto flex flex-col lg:flex-row gap-6 items-start justify-center">
+
+    <!-- Phone Live Preview -->
+    <div class="flex flex-col items-center gap-3 mx-auto lg:mx-0">
+      <div id="phone" class="phone-frame">
+        <div id="wp" class="wp-layer"></div>
+        <div id="vignette" class="wp-vignette"></div>
+
+        <!-- Status Bar -->
+        <div class="relative z-10 flex items-center justify-between px-6 pt-3 text-[11px] font-semibold" id="statusBar">
+          <span id="statusTime">9:41</span>
+          <div class="flex items-center gap-2">
+            <button id="quickGlassBtn" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border border-white/60 backdrop-blur-md transition cursor-pointer">✦ Glass ON</button>
+          </div>
+        </div>
+
+        <!-- Main Home Screen Content (NO App Drawer!) -->
+        <div id="homeWrap" class="relative z-10 flex flex-col h-[596px] px-4 pt-2 pb-2 justify-between">
+          <!-- Transparent Clock Widget (Page 1 only) -->
+          <div id="clockBox" class="mt-2 rounded-[26px] px-4 py-3 text-center transition-transform duration-100"></div>
+
+          <!-- App Grid Pages -->
+          <div id="gridArea" class="flex-1 flex flex-col justify-center gap-3 py-1 transition-transform duration-100"></div>
+
+          <!-- Bottom Chrome: Page Dots + Rainbow Search Pill + Floating Dock -->
+          <div class="flex flex-col items-center gap-2.5 pt-1">
+            <div id="dots" class="flex items-center gap-1.5 h-3"></div>
+
+            <button id="searchPillBtn" class="rainbow-pill w-44 h-10 flex items-center justify-center cursor-pointer" title="Open Spotlight Search">
+              <svg id="searchIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                <circle cx="11" cy="11" r="7"></circle><line x1="16.5" y1="16.5" x2="21" y2="21"></line>
+              </svg>
+            </button>
+
+            <div id="dock" class="glass-dock w-full rounded-[28px] px-3 py-2 flex items-center justify-around"></div>
+          </div>
+        </div>
+
+        <!-- Glass Folder Overlay -->
+        <div id="folderOverlay" class="overlay-sheet hidden">
+          <div class="w-full rounded-[32px] p-5 border border-white/70 bg-white/15 shadow-2xl text-white">
+            <div class="text-center font-semibold text-base mb-1">Glass Folder</div>
+            <div class="text-center text-xs text-white/75 mb-4">Tap outside to close</div>
+            <div id="folderGrid" class="grid grid-cols-3 gap-3"></div>
+          </div>
+        </div>
+
+        <!-- Spotlight Search Overlay (NOT an App Drawer!) -->
+        <div id="searchOverlay" class="overlay-sheet hidden items-start pt-16">
+          <div class="w-full rounded-[28px] p-4 border border-white/70 bg-slate-900/55 shadow-2xl text-white">
+            <input id="searchInput" type="text" placeholder="Search apps..." class="w-full rounded-full px-4 py-2 text-sm bg-white/18 border border-white/60 text-white placeholder-white/70 outline-none mb-3" />
+            <div id="searchResults" class="grid grid-cols-4 gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Toast -->
+        <div id="toast" class="absolute top-14 left-1/2 -translate-x-1/2 z-40 px-3.5 py-1.5 rounded-full text-xs font-medium text-white bg-slate-900/75 border border-white/40 backdrop-blur-md opacity-0 pointer-events-none transition-opacity duration-200 whitespace-nowrap"></div>
+      </div>
+      <p class="text-xs text-[var(--muted-foreground)] text-center max-w-[310px]">
+        Move mouse/finger over the phone for live <b>3D Depth Parallax</b>. Tap icons for real <b>Liquid Glass Sound FX</b>, tap the <b>Rainbow Search Pill</b>, or tap the <b>Glass Folder</b>!
+      </p>
+    </div>
+
+    <!-- Live Studio Controls -->
+    <div class="flex-1 w-full bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border)]">
+        <div>
+          <h1 class="text-lg font-bold tracking-tight">LiquidGlass Launcher Studio</h1>
+          <p class="text-xs text-[var(--muted-foreground)]">Android 5.0–15+ • 32-bit &amp; 64-bit Universal • 627 KB APK • No App Drawer</p>
+        </div>
+        <button id="toggleGlassMode" class="px-4 py-2 rounded-full text-xs font-semibold transition cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]">
+          Liquid Glass Mode: ON
+        </button>
+      </div>
+
+      <!-- Icon Style -->
+      <div class="space-y-2">
+        <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Icon Style (from your photos)</div>
+        <div id="styleBtns" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Icon Shape -->
+      <div class="space-y-2">
+        <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Icon Shape</div>
+        <div id="shapeBtns" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Wallpapers -->
+      <div class="space-y-2">
+        <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Wallpaper &amp; Depth</div>
+        <div id="wpBtns" class="flex flex-wrap gap-2"></div>
+        <label class="inline-flex items-center gap-2 text-xs mt-1 cursor-pointer text-[var(--link)] font-medium">
+          + Upload Custom Wallpaper Photo
+          <input id="wpUpload" type="file" accept="image/*" class="hidden" />
+        </label>
+      </div>
+
+      <!-- Theme Accent -->
+      <div class="space-y-2">
+        <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Themes &amp; Accent Colors</div>
+        <div id="accentDots" class="flex flex-wrap gap-2.5"></div>
+      </div>
+
+      <!-- Transparent Clock -->
+      <div class="space-y-2">
+        <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Transparent Clock Style</div>
+        <div id="clockBtns" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Toggles Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+        <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-[var(--border)] text-xs cursor-pointer">
+          <span>3D Depth Effect (Parallax)</span>
+          <input id="chkDepth" type="checkbox" checked class="accent-[var(--primary)]" />
+        </label>
+        <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-[var(--border)] text-xs cursor-pointer">
+          <span>Rainbow Search Pill Rim</span>
+          <input id="chkRainbow" type="checkbox" checked class="accent-[var(--primary)]" />
+        </label>
+        <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-[var(--border)] text-xs cursor-pointer">
+          <span>Adaptive Contrast Mode</span>
+          <input id="chkAdaptive" type="checkbox" checked class="accent-[var(--primary)]" />
+        </label>
+        <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-[var(--border)] text-xs cursor-pointer">
+          <span>Glass Sparkle Glints</span>
+          <input id="chkSparkle" type="checkbox" checked class="accent-[var(--primary)]" />
+        </label>
+      </div>
+
+      <!-- Sound Pack & RAM Profile -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1 border-t border-[var(--border)]">
+        <div class="space-y-1.5">
+          <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Sound FX Pack</div>
+          <div id="soundBtns" class="flex flex-wrap gap-1.5"></div>
+        </div>
+        <div class="space-y-1.5">
+          <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">RAM Profile Optimizer</div>
+          <div id="ramBtns" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+
+      <div id="ramReadout" class="text-xs text-[var(--muted-foreground)] bg-[var(--secondary)]/50 rounded-xl px-3 py-2">
+        Auto Profile Active: Adaptive LRU cache, pure-Java StackBlur &amp; universal DEX bytecode (zero native .so limits).
+      </div>
+    </div>
+  </div>
+
+<script>
+// === Synthesized Web Audio Liquid Glass Sound Engine ===
+let audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+function playGlassSound(type) {
+  if (state.sound === 'off') return;
+  try {
+    ensureAudio();
+    const now = audioCtx.currentTime;
+    const pitch = state.sound === 'frosted' ? 0.78 : (state.sound === 'water' ? 1.2 : 1.0);
+    const playTone = (f0, f1, dur, vol, delay=0) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f0 * pitch, now + delay);
+      if (f1 !== f0) osc.frequency.exponentialRampToValueAtTime(f1 * pitch, now + delay + dur * 0.65);
+      gain.gain.setValueAtTime(0.001, now + delay);
+      gain.gain.linearRampToValueAtTime(vol, now + delay + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + delay + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now + delay); osc.stop(now + delay + dur + 0.02);
+    };
+    if (type === 'tap') { playTone(1240, 1620, 0.11, 0.12); playTone(2480, 2480, 0.07, 0.04); }
+    else if (type === 'dock') { playTone(820, 1080, 0.14, 0.14); playTone(1640, 1640, 0.09, 0.04); }
+    else if (type === 'open') { playTone(784, 784, 0.24, 0.10, 0); playTone(1174, 1174, 0.24, 0.09, 0.05); playTone(1568, 1568, 0.28, 0.08, 0.10); }
+    else if (type === 'clear') { [523,659,784,1046,1318].forEach((f,i)=>playTone(f,f,0.34,0.06,i*0.05)); }
+    else if (type === 'folder') { playTone(920, 1160, 0.12, 0.11, 0); playTone(1380, 1580, 0.16, 0.10, 0.055); }
+    else if (type === 'swipe') { playTone(560, 920, 0.16, 0.05, 0); }
+  } catch (e) {}
+}
+
+// === Handcrafted Photo 1 Layered Frosted Glass SVG Icons ===
+const ICONS = {
+  files: `<svg viewBox="0 0 64 64" class="w-11 h-11"><defs><linearGradient id="fg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#2563eb"/></linearGradient><linearGradient id="ff1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(186,230,255,0.82)"/><stop offset="1" stop-color="rgba(255,255,255,0.92)"/></linearGradient></defs><path d="M10 14a5 5 0 0 1 5-5h12l5 5h17a5 5 0 0 1 5 5v26a5 5 0 0 1-5 5H15a5 5 0 0 1-5-5V14z" fill="url(#fg1)"/><rect x="8" y="21" width="48" height="31" rx="8" fill="url(#ff1)" stroke="rgba(255,255,255,0.9)" stroke-width="1.5"/></svg>`,
+  gallery: `<svg viewBox="0 0 64 64" class="w-11 h-11"><defs><linearGradient id="gg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fb923c"/><stop offset="1" stop-color="#f43f5e"/></linearGradient><linearGradient id="gf1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="rgba(255,255,255,0.95)"/><stop offset="1" stop-color="rgba(255,228,230,0.78)"/></linearGradient></defs><circle cx="37" cy="17" r="5.5" fill="#fb923c"/><path d="M24 50 L41 21 Q43 18 45 21 L58 50 Z" fill="url(#gg1)"/><path d="M6 50 L23 15 Q26 11 29 15 L44 50 Z" fill="url(#gf1)" stroke="rgba(255,255,255,0.92)" stroke-width="1.4"/></svg>`,
+  contacts: `<svg viewBox="0 0 64 64" class="w-11 h-11"><defs><linearGradient id="cg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient></defs><circle cx="42" cy="24" r="7.5" fill="url(#cg1)"/><rect x="30" y="34" width="24" height="17" rx="8.5" fill="url(#cg1)"/><circle cx="24" cy="21" r="9.5" fill="rgba(255,255,255,0.88)" stroke="rgba(255,255,255,0.95)" stroke-width="1.4"/><rect x="9" y="33" width="30" height="20" rx="10" fill="rgba(255,255,255,0.80)" stroke="rgba(255,255,255,0.95)" stroke-width="1.4"/></svg>`,
+  messages: `<svg viewBox="0 0 64 64" class="w-11 h-11"><defs><linearGradient id="mg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f472b6"/><stop offset="1" stop-color="#a855f7"/></linearGradient></defs><circle cx="43" cy="24" r="14" fill="url(#mg1)"/><rect x="8" y="21" width="42" height="30" rx="7" fill="rgba(255,255,255,0.78)" stroke="rgba(255,255,255,0.95)" stroke-width="1.5"/><path d="M12 25 L29 38 L46 25" fill="none" stroke="rgba(255,255,255,0.95)" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+  location: `<svg viewBox="0 0 64 64" class="w-11 h-11"><defs><linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#059669"/></linearGradient></defs><circle cx="41" cy="22" r="12" fill="url(#lg1)"/><path d="M29 12 A16 16 0 0 1 45 28 C45 38 29 54 29 54 C29 54 13 38 13 28 A16 16 0 0 1 29 12 Z" fill="rgba(255,255,255,0.80)" stroke="rgba(255,255,255,0.95)" stroke-width="1.5"/><circle cx="29" cy="28" r="6" fill="white"/></svg>`,
+  docs: `<svg viewBox="0 0 64 64" class="w-11 h-11"><defs><linearGradient id="dg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fb923c"/><stop offset="1" stop-color="#ef4444"/></linearGradient></defs><rect x="23" y="9" width="28" height="38" rx="4" fill="url(#dg1)"/><rect x="14" y="16" width="28" height="38" rx="4" fill="rgba(255,255,255,0.74)" stroke="rgba(255,255,255,0.95)" stroke-width="1.5"/><line x1="20" y1="26" x2="36" y2="26" stroke="white" stroke-width="2.6" stroke-linecap="round"/><line x1="20" y1="33" x2="36" y2="33" stroke="white" stroke-width="2.6" stroke-linecap="round"/><line x1="20" y1="40" x2="30" y2="40" stroke="white" stroke-width="2.6" stroke-linecap="round"/></svg>`,
+  phone: `<svg viewBox="0 0 64 64" class="w-11 h-11"><circle cx="38" cy="26" r="14" fill="#10b981"/><rect x="12" y="16" width="38" height="36" rx="13" fill="rgba(255,255,255,0.78)" stroke="white" stroke-width="1.5"/><path d="M23 26 C24 38 30 43 41 44" fill="none" stroke="white" stroke-width="4.5" stroke-linecap="round"/></svg>`,
+  camera: `<svg viewBox="0 0 64 64" class="w-11 h-11"><circle cx="38" cy="26" r="14" fill="url(#cg1)"/><rect x="10" y="19" width="44" height="30" rx="9" fill="rgba(255,255,255,0.80)" stroke="white" stroke-width="1.5"/><circle cx="32" cy="34" r="9.5" fill="#0ea5e9" stroke="white" stroke-width="2"/><circle cx="29" cy="31" r="2.5" fill="white" opacity="0.9"/></svg>`,
+  settings: `<svg viewBox="0 0 64 64" class="w-11 h-11"><circle cx="38" cy="24" r="14" fill="#0ea5e9"/><circle cx="31" cy="33" r="16" fill="rgba(255,255,255,0.84)" stroke="white" stroke-width="2"/><circle cx="31" cy="33" r="6.5" fill="#38bdf8"/></svg>`,
+  clock: `<svg viewBox="0 0 64 64" class="w-11 h-11"><circle cx="38" cy="22" r="13" fill="#6366f1"/><circle cx="30" cy="34" r="18" fill="rgba(255,255,255,0.84)" stroke="white" stroke-width="1.6"/><line x1="30" y1="34" x2="30" y2="23" stroke="#3b82f6" stroke-width="3" stroke-linecap="round"/><line x1="30" y1="34" x2="39" y2="37" stroke="#3b82f6" stroke-width="3" stroke-linecap="round"/></svg>`,
+  music: `<svg viewBox="0 0 64 64" class="w-11 h-11"><circle cx="39" cy="25" r="15" fill="#ec4899"/><rect x="12" y="17" width="36" height="34" rx="11" fill="rgba(255,255,255,0.78)" stroke="white" stroke-width="1.5"/><circle cx="26" cy="40" r="4.5" fill="#ec4899"/><circle cx="38" cy="37" r="4.5" fill="#ec4899"/><path d="M30 40V25L42 22V37" fill="none" stroke="#ec4899" stroke-width="2.6" stroke-linecap="round"/></svg>`,
+  browser: `<svg viewBox="0 0 64 64" class="w-11 h-11"><defs><linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="0.5" stop-color="#34d399"/><stop offset="1" stop-color="#fb7185"/></linearGradient></defs><circle cx="37" cy="26" r="16" fill="url(#bg1)"/><circle cx="29" cy="34" r="17" fill="rgba(255,255,255,0.76)" stroke="white" stroke-width="1.5"/><ellipse cx="29" cy="34" rx="7" ry="17" fill="none" stroke="white" stroke-width="1.6"/><line x1="12" y1="34" x2="46" y2="34" stroke="white" stroke-width="1.6"/></svg>`
+};
+
+const APPS_PAGE_0 = [
+  { id:'files', label:'Files' }, { id:'gallery', label:'Gallery' }, { id:'contacts', label:'Contact' }, { id:'messages', label:'Message' },
+  { id:'location', label:'Location' }, { id:'docs', label:'Document' }, { id:'clock', label:'Clock' }, { id:'settings', label:'Settings' },
+  { id:'folder', label:'Glass Apps', folder:true }, { id:'music', label:'Music' }, { id:'browser', label:'Browser' }, { id:'camera', label:'Camera' }
+];
+const APPS_PAGE_1 = [
+  { id:'music', label:'Audio Lab' }, { id:'docs', label:'Notes' }, { id:'location', label:'Maps' }, { id:'files', label:'Drive' },
+  { id:'gallery', label:'Photos' }, { id:'contacts', label:'People' }, { id:'messages', label:'Chat' }, { id:'clock', label:'Alarms' }
+];
+const DOCK_APPS = [
+  { id:'phone', label:'Phone' }, { id:'messages', label:'Message' }, { id:'browser', label:'Browser' }, { id:'camera', label:'Camera' }
+];
+const FOLDER_APPS = [
+  { id:'files', label:'Files' }, { id:'gallery', label:'Gallery' }, { id:'docs', label:'Notes' },
+  { id:'location', label:'Maps' }, { id:'clock', label:'Clock' }, { id:'music', label:'Music' }
+];
+
+const WALLPAPERS = [
+  { id:'pearl', name:'Pearl Aura', light:true, css:'radial-gradient(circle at 52% 48%, rgba(255,255,255,0.96) 0%, rgba(186,230,253,0.72) 24%, rgba(216,180,254,0.68) 42%, rgba(253,164,175,0.52) 58%, transparent 72%), linear-gradient(155deg,#f1f5f9 0%,#e2e8f0 52%,#dbeafe 100%)' },
+  { id:'pink', name:'Pink Sky', light:false, css:'radial-gradient(circle at 30% 62%, #fda4af 0%, rgba(251,146,60,0.6) 35%, transparent 65%), radial-gradient(circle at 75% 28%, #64748b 0%, transparent 55%), linear-gradient(180deg,#334155 0%,#9f5866 48%,#fdba74 100%)' },
+  { id:'cyan', name:'Cyan Glass', light:false, css:'radial-gradient(ellipse at 52% 45%, rgba(56,189,248,0.65) 0%, transparent 58%), radial-gradient(ellipse at 28% 72%, rgba(34,211,238,0.45) 0%, transparent 52%), linear-gradient(180deg,#52606d 0%,#1f3a4d 55%,#0f1d2e 100%)' },
+  { id:'warm', name:'Warm Frost', light:true, css:'radial-gradient(circle at 20% 25%, #fff7ed 0%, transparent 58%), radial-gradient(circle at 78% 68%, #9ca3af 0%, transparent 48%), linear-gradient(160deg,#e7ddd0 0%,#c8b9a6 55%,#9b8875 100%)' },
+  { id:'mist', name:'Crystal Mist', light:true, css:'radial-gradient(circle at 75% 32%, #bae6fd 0%, transparent 48%), radial-gradient(circle at 22% 75%, #fbcfe8 0%, transparent 50%), linear-gradient(160deg,#f8fafc 0%,#e2e8f0 55%,#cbd5e1 100%)' },
+  { id:'emerald', name:'Emerald', light:false, css:'radial-gradient(circle at 24% 35%, #2dd4bf 0%, transparent 52%), radial-gradient(circle at 78% 68%, #6366f1 0%, transparent 54%), linear-gradient(165deg,#0c2233 0%,#12404d 55%,#0b1a2d 100%)' },
+  { id:'obsidian', name:'Obsidian', light:false, css:'radial-gradient(circle at 30% 35%, rgba(59,130,246,0.45) 0%, transparent 50%), radial-gradient(circle at 75% 65%, rgba(168,85,247,0.45) 0%, transparent 52%), linear-gradient(180deg,#090d1a 0%,#11182c 52%,#05070e 100%)' }
+];
+
+const ACCENTS = ['#38bdf8','#06b6d4','#ec4899','#fb7185','#10b981','#f59e0b','#a855f7','#ffffff','#6366f1'];
+
+const state = {
+  liquidGlass: true,
+  iconStyle: 'layered', // layered | crystal | cyan | prismatic
+  shape: 'squircle',    // squircle | circle | rounded | pill
+  wp: 'pearl',
+  customWpUrl: '',
+  accent: '#38bdf8',
+  clockStyle: 'frosted', // frosted | split | analog
+  depth: true,
+  rainbow: true,
+  adaptive: true,
+  sparkles: true,
+  sound: 'crystal',
+  ram: 'auto',
+  page: 0
+};
+
+function getRadius() {
+  return state.shape === 'circle' ? '999px' : state.shape === 'rounded' ? '12px' : state.shape === 'pill' ? '22px' : '16px';
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.opacity = '1';
+  clearTimeout(window._tt);
+  window._tt = setTimeout(() => { t.style.opacity = '0'; }, 1500);
+}
+
+function renderAll() {
+  const phone = document.getElementById('phone');
+  phone.className = 'phone-frame ' +
+    (state.iconStyle === 'crystal' ? 'style-crystal' : state.iconStyle === 'cyan' ? 'style-cyan' : state.iconStyle === 'prismatic' ? 'style-prismatic' : '') +
+    (state.liquidGlass ? ' transparent-mode' : '');
+
+  const wpObj = WALLPAPERS.find(w => w.id === state.wp) || WALLPAPERS[0];
+  const wpEl = document.getElementById('wp');
+  wpEl.style.backgroundImage = state.customWpUrl && state.wp === 'custom' ? `url(${state.customWpUrl})` : wpObj.css;
+
+  const lightBg = state.adaptive ? wpObj.light : false;
+  const textCol = lightBg ? '#1e293b' : '#f8fafc';
+  const subCol = lightBg ? 'rgba(30,41,59,0.75)' : 'rgba(248,250,252,0.82)';
+
+  document.getElementById('statusBar').style.color = textCol;
+  const qBtn = document.getElementById('quickGlassBtn');
+  qBtn.textContent = state.liquidGlass ? '✦ Glass ON' : '◈ Glass';
+  qBtn.style.background = state.liquidGlass ? state.accent + 'cc' : 'rgba(0,0,0,0.28)';
+  qBtn.style.color = (state.liquidGlass && state.accent === '#ffffff') ? '#0f172a' : '#fff';
+
+  // Transparent Clock
+  const clockBox = document.getElementById('clockBox');
+  const now = new Date();
+  const hh = now.getHours() % 12 || 12;
+  const mm = String(now.getMinutes()).padStart(2,'0');
+  const timeStr = `${hh}:${mm}`;
+  document.getElementById('statusTime').textContent = timeStr;
+  clockBox.style.display = state.page === 0 ? 'block' : 'none';
+  clockBox.style.background = state.liquidGlass ? (lightBg ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.12)') : 'transparent';
+  clockBox.style.border = state.liquidGlass ? '1.2px solid rgba(255,255,255,0.58)' : 'none';
+  clockBox.style.color = textCol;
+  if (state.clockStyle === 'split') {
+    clockBox.innerHTML = `<div class="text-5xl font-black tracking-tight" style="text-shadow:-3px 3px 0 ${state.accent}66;-webkit-text-stroke:1px rgba(255,255,255,0.75)">${timeStr}</div><div class="inline-block mt-1 px-3 py-0.5 rounded-full text-[11px] font-medium border border-white/50 bg-white/15" style="color:${subCol}">Mon, 28 Dec • 92%</div>`;
+  } else if (state.clockStyle === 'analog') {
+    clockBox.innerHTML = `<div class="mx-auto w-20 h-20 rounded-full border-2 border-white/80 bg-white/15 flex items-center justify-center relative shadow-inner"><div class="absolute w-1 h-5 rounded bg-current origin-bottom" style="bottom:50%;transform:rotate(280deg)"></div><div class="absolute w-0.5 h-7 rounded bg-current origin-bottom" style="bottom:50%;transform:rotate(24deg)"></div><div class="w-2 h-2 rounded-full" style="background:${state.accent}"></div></div><div class="text-[11px] mt-1 font-medium" style="color:${subCol}">Mon, 28 Dec • 92%</div>`;
+  } else {
+    clockBox.innerHTML = `<div class="text-5xl font-extralight tracking-tight opacity-90">${timeStr}</div><div class="inline-block mt-1 px-3 py-0.5 rounded-full text-[11px] font-medium border border-white/55 bg-white/20" style="color:${subCol}">Mon, 28 Dec • 92%</div>`;
+  }
+
+  // Grid Icons
+  const grid = document.getElementById('gridArea');
+  const items = state.page === 0 ? APPS_PAGE_0 : APPS_PAGE_1;
+  grid.innerHTML = `<div class="grid grid-cols-4 gap-y-4 gap-x-2">${items.map(app => iconHtml(app, textCol, false)).join('')}</div>`;
+  grid.querySelectorAll('.icon-btn').forEach(btn => {
+    btn.onclick = () => {
+      if (btn.dataset.folder === 'true') {
+        playGlassSound('folder');
+        openFolder();
+      } else {
+        playGlassSound('open');
+        showToast('Opened ' + btn.dataset.label);
+      }
+    };
+  });
+
+  // Page dots
+  document.getElementById('dots').innerHTML = [0,1].map(i =>
+    `<button data-p="${i}" class="h-1.5 rounded-full transition-all cursor-pointer" style="width:${i===state.page?'18px':'6px'};background:${i===state.page?state.accent:'rgba(255,255,255,0.5)'}"></button>`
+  ).join('');
+  document.querySelectorAll('#dots button').forEach(b => b.onclick = () => {
+    state.page = Number(b.dataset.p);
+    playGlassSound('swipe');
+    renderAll();
+  });
+
+  // Rainbow Search Pill
+  const pill = document.getElementById('searchPillBtn');
+  pill.className = (state.rainbow ? 'rainbow-pill' : 'crystal-pill') + ' w-44 h-10 flex items-center justify-center cursor-pointer';
+  document.getElementById('searchIcon').style.color = lightBg ? '#334155' : '#ffffff';
+
+  // Dock
+  const dock = document.getElementById('dock');
+  dock.style.background = state.liquidGlass
+    ? (lightBg ? 'rgba(255,255,255,0.34)' : 'rgba(255,255,255,0.16)')
+    : (lightBg ? 'rgba(255,255,255,0.56)' : 'rgba(15,23,42,0.44)');
+  dock.innerHTML = DOCK_APPS.map(app => iconHtml(app, textCol, true)).join('');
+  dock.querySelectorAll('.icon-btn').forEach(btn => {
+    btn.onclick = () => { playGlassSound('dock'); showToast('Launched ' + btn.dataset.label); };
+  });
+
+  // Update Studio Toggle button
+  const tgl = document.getElementById('toggleGlassMode');
+  tgl.textContent = `Liquid Glass Mode: ${state.liquidGlass ? 'ON' : 'OFF'}`;
+  renderChips();
+}
+
+function iconHtml(app, textCol, inDock) {
+  const rad = getRadius();
+  const sz = inDock ? 'w-12 h-12' : 'w-13 h-13';
+  const inner = app.folder
+    ? `<div class="grid grid-cols-2 gap-0.5 p-1.5 w-full h-full items-center justify-center">${FOLDER_APPS.slice(0,4).map(f=>`<div class="scale-[0.42] -m-3.5">${ICONS[f.id]}</div>`).join('')}</div>`
+    : (ICONS[app.id] || ICONS.files);
+  const sp = state.sparkles ? `<svg class="sparkle" viewBox="0 0 24 24"><path d="M12 1l2.2 8.2L22 12l-7.8 2.8L12 23l-2.2-8.2L2 12l7.8-2.8z" fill="white"/></svg>` : '';
+  return `<div class="icon-btn flex flex-col items-center gap-1" data-label="${app.label}" data-folder="${!!app.folder}">
+    <div class="glass-icon-wrap w-12 h-12" style="border-radius:${rad}">${inner}${sp}</div>
+    ${inDock ? '' : `<span class="text-[11px] font-medium truncate max-w-[60px]" style="color:${textCol};text-shadow:0 1px 3px rgba(0,0,0,${textCol==='#1e293b'?'0.05':'0.5'})">${app.label}</span>`}
+  </div>`;
+}
+
+function openFolder() {
+  document.getElementById('wp').style.filter = 'blur(12px)';
+  const fg = document.getElementById('folderGrid');
+  fg.innerHTML = FOLDER_APPS.map(a => iconHtml(a, '#ffffff', false)).join('');
+  fg.querySelectorAll('.icon-btn').forEach(b => b.onclick = () => { playGlassSound('open'); showToast('Opened ' + b.dataset.label); });
+  document.getElementById('folderOverlay').classList.remove('hidden');
+}
+
+function closeOverlays() {
+  document.getElementById('wp').style.filter = 'none';
+  document.getElementById('folderOverlay').classList.add('hidden');
+  document.getElementById('searchOverlay').classList.add('hidden');
+}
+
+document.getElementById('folderOverlay').onclick = (e) => { if (e.target.id === 'folderOverlay') { playGlassSound('folder'); closeOverlays(); } };
+document.getElementById('searchOverlay').onclick = (e) => { if (e.target.id === 'searchOverlay') { closeOverlays(); } };
+document.getElementById('searchPillBtn').onclick = () => {
+  playGlassSound('tap');
+  document.getElementById('wp').style.filter = 'blur(14px)';
+  document.getElementById('searchOverlay').classList.remove('hidden');
+  document.getElementById('searchInput').value = '';
+  renderSearch('');
+  document.getElementById('searchInput').focus();
+};
+document.getElementById('searchInput').oninput = (e) => renderSearch(e.target.value);
+function renderSearch(q) {
+  const all = [...DOCK_APPS, ...APPS_PAGE_0.filter(a=>!a.folder)];
+  const matches = all.filter(a => a.label.toLowerCase().includes(q.trim().toLowerCase()));
+  const box = document.getElementById('searchResults');
+  box.innerHTML = matches.map(a => iconHtml(a, '#ffffff', false)).join('');
+  box.querySelectorAll('.icon-btn').forEach(b => b.onclick = () => { playGlassSound('open'); closeOverlays(); showToast('Opened ' + b.dataset.label); });
+}
+
+// 3D Depth Parallax on hover/touch
+const phone = document.getElementById('phone');
+phone.addEventListener('mousemove', e => {
+  if (!state.depth) return;
+  const r = phone.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width - 0.5;
+  const y = (e.clientY - r.top) / r.height - 0.5;
+  document.getElementById('wp').style.transform = `translate(${-x*22}px, ${-y*18}px) scale(1.06)`;
+  document.getElementById('clockBox').style.transform = `translate(${x*9}px, ${y*7}px)`;
+  document.getElementById('gridArea').style.transform = `translate(${x*6}px, ${y*5}px)`;
+  document.getElementById('dock').style.transform = `translate(${x*10}px, ${y*6}px)`;
+  document.getElementById('searchPillBtn').style.setProperty('--ang', `${x * 160}deg`);
+});
+phone.addEventListener('mouseleave', () => {
+  ['wp','clockBox','gridArea','dock'].forEach(id => document.getElementById(id).style.transform = 'none');
+});
+
+// Controls binding
+function chipRow(elId, opts, activeVal, onPick) {
+  const el = document.getElementById(elId);
+  el.innerHTML = opts.map(o => `<button data-v="${o.v}" class="px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer ${o.v===activeVal?'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent':'bg-[var(--secondary)] text-[var(--foreground)] border-[var(--border)]'}">${o.l}</button>`).join('');
+  el.querySelectorAll('button').forEach(b => b.onclick = () => { playGlassSound('tap'); onPick(b.dataset.v); renderAll(); });
+}
+
+function renderChips() {
+  chipRow('styleBtns', [
+    {v:'layered', l:'Layered Frosted'}, {v:'crystal', l:'Crystal Clear'},
+    {v:'cyan', l:'3D Depth Bevel'}, {v:'prismatic', l:'Prismatic Rainbow'}
+  ], state.iconStyle, v => state.iconStyle = v);
+
+  chipRow('shapeBtns', [
+    {v:'squircle', l:'Squircle'}, {v:'circle', l:'Circle'}, {v:'rounded', l:'Rounded'}, {v:'pill', l:'Soft Pill'}
+  ], state.shape, v => state.shape = v);
+
+  chipRow('wpBtns', WALLPAPERS.map(w => ({v:w.id, l:w.name})), state.wp, v => state.wp = v);
+
+  chipRow('clockBtns', [
+    {v:'frosted', l:'Frosted Digital'}, {v:'split', l:'3D Depth Split'}, {v:'analog', l:'Crystal Analog'}
+  ], state.clockStyle, v => state.clockStyle = v);
+
+  chipRow('soundBtns', [
+    {v:'crystal', l:'Crystal Drop'}, {v:'frosted', l:'Soft Frosted'}, {v:'water', l:'Water Chime'}, {v:'off', l:'Off'}
+  ], state.sound, v => { state.sound = v; if (v !== 'off') playGlassSound('clear'); });
+
+  const ramMsgs = {
+    auto: 'Auto Profile: Detects device RAM automatically (2GB / 4GB / 6GB / 8GB+) & scales blur/cache.',
+    '2gb': '2GB Ultra-Light: 8MB icon cache, 112px crisp icons, downscaled blur — zero lag or crashes.',
+    '4gb': '4GB Balanced: 16MB icon cache, 144px icons, smooth 60fps animations.',
+    '6gb': '6GB Smooth: 28MB icon cache, 176px icons, richer optical depth blur.',
+    '8gb': '8GB+ Ultra Glass: 44MB icon cache, 192px HD icons, max blur & sparkle density.'
+  };
+  chipRow('ramBtns', [
+    {v:'auto', l:'Auto'}, {v:'2gb', l:'2GB'}, {v:'4gb', l:'4GB'}, {v:'6gb', l:'6GB'}, {v:'8gb', l:'8GB+'}
+  ], state.ram, v => { state.ram = v; document.getElementById('ramReadout').textContent = ramMsgs[v]; });
+
+  const ad = document.getElementById('accentDots');
+  ad.innerHTML = ACCENTS.map(c => `<button data-c="${c}" class="w-7 h-7 rounded-full border-2 transition cursor-pointer" style="background:${c};border-color:${c===state.accent?'var(--foreground)':'rgba(148,163,184,0.5)'};transform:${c===state.accent?'scale(1.18)':'scale(1)'}"></button>`).join('');
+  ad.querySelectorAll('button').forEach(b => b.onclick = () => { playGlassSound('tap'); state.accent = b.dataset.c; renderAll(); });
+}
+
+document.getElementById('toggleGlassMode').onclick = () => { state.liquidGlass = !state.liquidGlass; playGlassSound('clear'); renderAll(); showToast(state.liquidGlass ? 'Liquid Glass Transparent ON' : 'Classic Layered ON'); };
+document.getElementById('quickGlassBtn').onclick = () => { state.liquidGlass = !state.liquidGlass; playGlassSound('clear'); renderAll(); showToast(state.liquidGlass ? 'Liquid Glass Transparent ON' : 'Classic Layered ON'); };
+document.getElementById('chkDepth').onchange = e => { state.depth = e.target.checked; playGlassSound('tap'); };
+document.getElementById('chkRainbow').onchange = e => { state.rainbow = e.target.checked; playGlassSound('tap'); renderAll(); };
+document.getElementById('chkAdaptive').onchange = e => { state.adaptive = e.target.checked; playGlassSound('tap'); renderAll(); };
+document.getElementById('chkSparkle').onchange = e => { state.sparkles = e.target.checked; playGlassSound('tap'); renderAll(); };
+document.getElementById('wpUpload').onchange = e => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { state.customWpUrl = r.result; state.wp = 'custom'; playGlassSound('clear'); renderAll(); showToast('Custom wallpaper applied!'); };
+  r.readAsDataURL(f);
+};
+
+renderAll();
+</script>
+</body>
+</html>

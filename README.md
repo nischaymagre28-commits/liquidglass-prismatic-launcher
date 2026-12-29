@@ -3,8 +3,8 @@
 Universal smooth **Liquid Glass UI Android Home Launcher** with **NO App Drawer**, exact layered frosted glass & crystal bevel icons, prismatic rainbow search pill, transparent depth clock, custom wallpaper picker, 3D parallax depth, adaptive RAM optimization, and built-in synthesized glass sound effects.
 
 ## Download APK
-Grab the signed universal APK from the [Releases](../../releases) page:
-- **File:** `LiquidGlass-Launcher-Universal-v1.0.apk` (**627 KB**)
+Direct download (signed universal APK committed right in this repo):
+- **Download:** [LiquidGlass-Launcher-Universal-v1.0.apk](https://github.com/nischaymagre28-commits/liquidglass-prismatic-launcher/raw/main/LiquidGlass-Launcher-Universal-v1.0.apk) (**627 KB**)
 - **SHA-256:** `8053cdcdfcf5aa1fd1677205bd320cb88fc7e205f1d9b1addf9fa3cb6fbc612e`
 - **Android Version:** Android 5.0 (API 21) → Android 15 / 16 (`targetSdkVersion 35`)
 - **CPU / ABI:** Universal **32-bit & 64-bit** (`armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`)
